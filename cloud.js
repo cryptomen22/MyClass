@@ -54,3 +54,4 @@ export async function login(mode, email, password, lang) {
   return signInWithEmailAndPassword(auth, email, password);
 }
 export const logout = () => signOut(auth);
+export const currentUid = () => auth.currentUser?.uid;

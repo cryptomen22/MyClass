@@ -158,6 +158,14 @@ logout|Sign out|Шығу|Выйти
 create|Create class|Сынып құру|Создать класс
 schoolName|School|Мектеп|Школа
 grade|Class|Сынып|Класс
+createHint|Enter your school and class. We generate the ID for you.|Мектеп пен сыныпты жаз. ID автоматты түрде беріледі.|Введи школу и класс. ID появится автоматически в разделе «Мой класс».
+join|Join an existing class|Сыныпқа қосылу|Вступить в существующий класс
+resume|Open last class|Соңғы сыныпты ашу|Открыть последний класс
+joinHint|Ask the owner for the 20-character ID. Request access first, then open after approval.|Иесінен 20 таңбалы ID сұра. Өтініш мақұлданған соң аш.|Попроси у владельца ID из 20 букв и цифр. Запроси доступ. Открыть класс можно после одобрения.
+createDenied|Firestore denied creation. Ask the app administrator to check deployed rules.|Firestore сынып құруға рұқсат бермеді. Әкімші ережелерді тексеруі керек.|Firestore запретил создание класса. Администратору приложения нужно проверить опубликованные правила базы.
+noAccess|Check the ID and ask the owner to approve access.|ID мен рұқсатты тексер.|Проверь ID и уточни у владельца, одобрил ли он заявку.
+verifyHint|Check your inbox and spam. Follow the latest link and return here.|Спамды да тексер. Соңғы хаттағы сілтемені ашып, осында қайт.|Проверь почту и спам. Открой ссылку из последнего письма и вернись сюда.
+existing|Account exists. Sign in instead.|Аккаунт бар. Жүйеге кір.|Аккаунт уже есть. Нажми «Войти».
 code|Class ID|Сынып ID|ID класса
 request|Request access|Рұқсат сұрау|Запросить доступ
 open|Open class|Сыныпты ашу|Открыть класс

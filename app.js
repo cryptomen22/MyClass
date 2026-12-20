@@ -93,7 +93,8 @@ function error(msg = "invalid") {
     const message = dialog.querySelector(".error");
     message.textContent = t(msg);
     message.scrollIntoView({ block: "nearest" });
-  } else toast(msg);
+  } else if (main.querySelector(".feedback")) feedback(msg);
+  else toast(msg);
 }
 function modal(key, body, fn, action, save = "save") {
   submit = fn;
@@ -780,14 +781,12 @@ function study(x) {
               task: x.id,
             });
           });
-          document
-            .querySelector(".amount")
-            ?.scrollIntoView({
-              block: "center",
-              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "instant"
-                : "smooth",
-            });
+          document.querySelector(".amount")?.scrollIntoView({
+            block: "center",
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
           toast(t("rest") + " · " + dur(sum(free(data.p, day))));
         },
         null,
@@ -890,6 +889,16 @@ function home() {
   close();
   render();
 }
+function updateMailButton() {
+  const el = main.querySelector('[data-a="verify"]');
+  if (!el || !user) return;
+  const seconds = Math.ceil(
+    (Number(localStorage.getItem("mc.mail." + user.uid)) - Date.now()) / 1000,
+  );
+  el.disabled = seconds > 0;
+  el.textContent = t("verify") + (seconds > 0 ? " (" + seconds + ")" : "");
+}
+setInterval(updateMailButton, 1000);
 function account() {
   const email = f("email", "email", "", "email");
   const auth =
@@ -899,7 +908,8 @@ function account() {
     short("register", "soft wide") +
     short("reset", "wide");
   const verify =
-    note(t("sent")) +
+    note(esc(user?.email)) +
+    note(t("verifyHint")) +
     short("refresh", "primary wide") +
     short("verify", "soft wide");
   const join =
@@ -908,8 +918,10 @@ function account() {
       "code",
       localStorage.getItem("mc.last." + user?.uid) || "",
       "text",
-      'required pattern="[A-Za-z0-9]{20}"',
-    ) + pair(short("open", "soft"), short("request", "soft"));
+      'required autocomplete="off" autocapitalize="none" spellcheck="false"',
+    ) +
+    short("request", "primary wide") +
+    short("open", "soft wide");
   const create =
     f("schoolName", "school") + f("grade") + short("create", "primary wide");
   const content = !configured
@@ -924,7 +936,20 @@ function account() {
           : pending
             ? note(t("pending") + "<br>" + esc(user.uid)) +
               short("switch", "soft wide")
-            : join + "<hr>" + create;
+            : (localStorage.getItem("mc.last." + user.uid)
+                ? short("resume", "primary wide")
+                : "") +
+              "<details open><summary>" +
+              t("create") +
+              "</summary>" +
+              note(t("createHint")) +
+              create +
+              "</details><details><summary>" +
+              t("join") +
+              "</summary>" +
+              note(t("joinHint")) +
+              join +
+              "</details>";
   main.innerHTML =
     "<header>" +
     logo() +
@@ -935,9 +960,16 @@ function account() {
     b("exit", i("close"), "circle", "exit") +
     "</div><form novalidate>" +
     content +
-    "</form>" +
+    '<div class="feedback" role="alert"></div></form>' +
     (user ? short("logout", "wide") : "") +
     "</section>";
+  updateMailButton();
+}
+function feedback(key) {
+  const el = main.querySelector(".feedback");
+  if (!el) return toast(key);
+  el.textContent = t(key);
+  el.scrollIntoView({ block: "nearest" });
 }
 function openClass(id) {
   detach();
@@ -945,14 +977,14 @@ function openClass(id) {
   day = today;
   page = "today";
   close();
-  const fail = () => {
+  const fail = (e) => {
     const opened = !!data;
     detach();
     if (opened) {
       close();
       render();
     }
-    error("fail");
+    feedback(e?.code === "permission-denied" ? "noAccess" : "fail");
   };
   subscriptions.push(
     classStore.subscribe(
@@ -1010,15 +1042,30 @@ async function authAction(a) {
     home();
     return;
   }
+  if (a === "resume") {
+    v.code = localStorage.getItem("mc.last." + user.uid);
+    a = "open";
+  }
   if (["create", "open", "request"].includes(a)) {
+    if (a === "create" && !check(["school", "grade"]))
+      return feedback("invalid");
+    if (a !== "create" && !/^[a-zA-Z0-9]{20}$/.test(v.code))
+      return feedback("joinHint");
+    feedback("loading");
+    await user.getIdToken(true);
     if (!configured) return error("offline");
     if (!user?.emailVerified) return error("sent");
     classStore ??= await import("./class-store");
     if (a === "create") {
       if (!check(["school", "grade"])) return error();
-      return openClass(await classStore.create(v.school, v.grade));
+      try {
+        return openClass(await classStore.create(v.school, v.grade));
+      } catch (e) {
+        if (e.code === "permission-denied") return feedback("createDenied");
+        throw e;
+      }
     }
-    if (!check(["code"])) return error();
+
     if (a === "open") return openClass(v.code);
     await classStore.request(v.code);
     localStorage.setItem("mc.last." + user.uid, v.code);
@@ -1053,10 +1100,20 @@ async function authAction(a) {
       user = result;
       render();
     }
-    if (["verify", "reset"].includes(a)) toast("sent");
+    if (a === "refresh" && !user.emailVerified) feedback("verifyHint");
+    if (["verify", "register"].includes(a)) {
+      const uid = cloud.currentUid();
+      if (uid)
+        localStorage.setItem("mc.mail." + uid, String(Date.now() + 60000));
+      updateMailButton();
+      feedback("sent");
+    }
+    if (a === "reset") feedback("sent");
   } catch (e) {
-    error(
+    feedback(
       {
+        "auth/quota-exceeded": "later",
+        "auth/email-already-in-use": "existing",
         "auth/network-request-failed": "network",
         "auth/operation-not-allowed": "provider",
         "auth/too-many-requests": "later",
@@ -1146,14 +1203,12 @@ async function action(key) {
     day = id;
     page = "week";
     render();
-    return document
-      .querySelector(".amount")
-      ?.scrollIntoView({
-        block: "center",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
+    return document.querySelector(".amount")?.scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   }
   if (a === "day" || a === "prev" || a === "forward") {
     const previousFocus = document.activeElement?.dataset.a;
@@ -1190,14 +1245,12 @@ async function action(key) {
   if (a === "editTask" || a === "newTask")
     return taskForm(a === "editTask" ? id : null, id);
   if (a === "jump")
-    return document
-      .querySelector(".amount")
-      .scrollIntoView({
-        block: "center",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
+    return document.querySelector(".amount").scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   if (a === "routine" || a === "set") return routine();
   if (a === "student") return student(id);
   if (a === "cancel")
@@ -1224,7 +1277,15 @@ async function run(fn) {
     console.warn(
       import.meta.env.MODE === "emulator" ? e.stack : e.code || e.name,
     );
-    error("fail");
+    if (main.querySelector(".feedback"))
+      feedback(
+        e.code === "permission-denied"
+          ? "noAccess"
+          : e.code === "unavailable" || e.code === "auth/network-request-failed"
+            ? "network"
+            : "fail",
+      );
+    else error("fail");
   } finally {
     working = false;
   }
@@ -1237,7 +1298,18 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const form = e.target,
     v = values(form);
-  if (!dialog.open) return run(() => action(user ? "open" : "login"));
+  if (!dialog.open)
+    return run(() =>
+      action(
+        user
+          ? user.emailVerified
+            ? form.elements.code?.value
+              ? "open"
+              : "create"
+            : "refresh"
+          : "login",
+      ),
+    );
   if (!submit) return;
   if (
     !form.checkValidity() ||

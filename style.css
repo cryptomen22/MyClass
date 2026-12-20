@@ -1460,3 +1460,26 @@ select {
     background: transparent;
   }
 }
+.account details {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.account summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.account details label {
+  margin-top: 12px;
+}
+.feedback {
+  color: var(--ink);
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 12px;
+}
+.feedback:empty {
+  display: none;
+}
+.account button:disabled {
+  opacity: 0.6;
+}

@@ -62,9 +62,16 @@ try {
   assert.equal(code.length, 20);
   console.log("Verified owner created class");
   const b = await signup("student");
+  await b.locator("summary").last().click();
+  await fill(b, "code", "myclass1234");
+  await click(b, "open");
+  await b
+    .getByText(/Ask the owner for the 20/)
+    .last()
+    .waitFor();
   await fill(b, "code", code);
   await click(b, "open");
-  await b.locator("#notice.visible").waitFor();
+  await b.locator(".feedback").filter({ hasText: "Check the ID" }).waitFor();
   await click(b, "request");
   await b.getByText(/Waiting for approval/).waitFor();
   await a.locator('[data-a^="approve:"]').click();
