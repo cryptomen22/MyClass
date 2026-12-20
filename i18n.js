@@ -1,7 +1,8 @@
-const table=`brand|My Class|Менің сыныбым|Мой класс
+const table = `brand|My Class|Менің сыныбым|Мой класс
 hero|Your week,|Аптаң|Неделя
 focus|in focus.|көз алдыңда.|как на ладони.
 intro|See what’s next and make time to study around your plans.|Алдағы сабақтарды көріп, жоспарларыңа сай дайындыққа уақыт тап.|Смотри, что впереди, и находи время на подготовку между делами.
+badge|Demo|Демо|Демо
 demo|Try Demo|Демоны көру|Попробовать демо
 sample|Explore a sample class without an account|Тіркелмей үлгі сыныпты көр|Вымышленный класс без регистрации
 use|Use My Class|Сыныбыма кіру|Войти в Мой класс
@@ -34,6 +35,7 @@ next|Next lesson|Келесі сабақ|Следующий урок
 now|In class|Қазір|Сейчас
 lessons|Lessons|Сабақтар|Уроки
 lesson|Lesson|Сабақ|Урок
+oneCheck|assessment|бағалау|контрольная
 checks|Assessments|Бағалау|Контрольные
 events|Events|Іс-шаралар|События
 event|Event|Іс-шара|Событие
@@ -123,9 +125,17 @@ member|Member|Қатысушы|Участник
 owner|Owner|Иесі|Владелец
 switch|Switch class|Сыныпты ауыстыру|Сменить класс
 authError|Check your email and password (at least 6 characters), or try again later.|Пошта мен құпиясөзді (кемінде 6 таңба) тексер немесе кейін қайтала.|Проверь почту и пароль (от 6 символов) или повтори позже.
-loading|Loading…|Жүктелуде…|Загрузка…`
-const dict=new Map(table.split('\n').map(r=>{let [key,...v]=r.split('|');return [key,v]}))
-export const langs=['en','kk','ru']
-export let lang=localStorage.getItem('mc.lang')||'en'
-export function language(l){lang=l;localStorage.setItem('mc.lang',l)}
-export const t=k=>dict.get(k)?.[langs.indexOf(lang)]??k
+loading|Loading…|Жүктелуде…|Загрузка…`;
+const dict = new Map(
+  table.split("\n").map((r) => {
+    let [key, ...v] = r.split("|");
+    return [key, v];
+  }),
+);
+export const langs = ["en", "kk", "ru"];
+export let lang = localStorage.getItem("mc.lang") || "en";
+export function language(l) {
+  lang = l;
+  localStorage.setItem("mc.lang", l);
+}
+export const t = (k) => dict.get(k)?.[langs.indexOf(lang)] ?? k;
