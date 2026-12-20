@@ -1,5 +1,7 @@
 # My Class · Мой класс · Менің сыныбым
 
+[Open My Class on GitHub Pages](https://cryptomen22.github.io/MyClass/) · Choose **Try Demo** to explore without an account.
+
 Cosmo Hacks 2026 • Middle and High School • Tech for Student & Community Life
 
 A mobile planner for school life. Make time for two final exams on Wednesday while keeping basketball practice on Monday.
