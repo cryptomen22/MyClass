@@ -16,8 +16,13 @@ const env = await initializeTestEnvironment({
 });
 try {
   await env.clearFirestore();
-  const session = (uid, verified = true) =>
-    env.authenticatedContext(uid, { email_verified: verified }).firestore();
+  const session = (uid, provider = "password") =>
+    env
+      .authenticatedContext(uid, {
+        email_verified: false,
+        firebase: { sign_in_provider: provider },
+      })
+      .firestore();
   const owner = session("owner"),
     student = session("member"),
     other = session("other");
@@ -30,7 +35,7 @@ try {
     revision: 0,
     schedule: empty(),
   };
-  await assertFails(setDoc(room(session("owner", false)), data));
+  await assertFails(setDoc(room(session("owner", "anonymous")), data));
   await setDoc(room(owner), data);
   await assertFails(getDoc(room(other)));
   await assertFails(getDoc(room(env.unauthenticatedContext().firestore())));

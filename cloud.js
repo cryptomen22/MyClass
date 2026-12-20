@@ -6,7 +6,6 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
-  sendEmailVerification,
   signOut,
 } from "firebase/auth";
 export const emulator =
@@ -36,22 +35,8 @@ export function watch(fn) {
 export async function login(mode, email, password, lang) {
   auth.languageCode = lang;
   if (mode === "reset") return sendPasswordResetEmail(auth, email);
-  if (mode === "register") {
-    const { user } = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password,
-    );
-    return sendEmailVerification(user);
-  }
-  if (mode === "verify") return sendEmailVerification(auth.currentUser);
-  if (mode === "refresh") {
-    const u = auth.currentUser;
-    await u.reload();
-    await u.getIdToken(true);
-    return u;
-  }
+  if (mode === "register")
+    return createUserWithEmailAndPassword(auth, email, password);
   return signInWithEmailAndPassword(auth, email, password);
 }
 export const logout = () => signOut(auth);
-export const currentUid = () => auth.currentUser?.uid;

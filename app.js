@@ -889,16 +889,6 @@ function home() {
   close();
   render();
 }
-function updateMailButton() {
-  const el = main.querySelector('[data-a="verify"]');
-  if (!el || !user) return;
-  const seconds = Math.ceil(
-    (Number(localStorage.getItem("mc.mail." + user.uid)) - Date.now()) / 1000,
-  );
-  el.disabled = seconds > 0;
-  el.textContent = t("verify") + (seconds > 0 ? " (" + seconds + ")" : "");
-}
-setInterval(updateMailButton, 1000);
 function account() {
   const email = f("email", "email", "", "email");
   const auth =
@@ -907,11 +897,6 @@ function account() {
     short("login", "primary wide") +
     short("register", "soft wide") +
     short("reset", "wide");
-  const verify =
-    note(esc(user?.email)) +
-    note(t("verifyHint")) +
-    short("refresh", "primary wide") +
-    short("verify", "soft wide");
   const join =
     f(
       "code",
@@ -931,25 +916,23 @@ function account() {
       ? t("loading")
       : !user
         ? auth
-        : !user.emailVerified
-          ? verify
-          : pending
-            ? note(t("pending") + "<br>" + esc(user.uid)) +
-              short("switch", "soft wide")
-            : (localStorage.getItem("mc.last." + user.uid)
-                ? short("resume", "primary wide")
-                : "") +
-              "<details open><summary>" +
-              t("create") +
-              "</summary>" +
-              note(t("createHint")) +
-              create +
-              "</details><details><summary>" +
-              t("join") +
-              "</summary>" +
-              note(t("joinHint")) +
-              join +
-              "</details>";
+        : pending
+          ? note(t("pending") + "<br>" + esc(user.uid)) +
+            short("switch", "soft wide")
+          : (localStorage.getItem("mc.last." + user.uid)
+              ? short("resume", "primary wide")
+              : "") +
+            "<details open><summary>" +
+            t("create") +
+            "</summary>" +
+            note(t("createHint")) +
+            create +
+            "</details><details><summary>" +
+            t("join") +
+            "</summary>" +
+            note(t("joinHint")) +
+            join +
+            "</details>";
   main.innerHTML =
     "<header>" +
     logo() +
@@ -963,7 +946,6 @@ function account() {
     '<div class="feedback" role="alert"></div></form>' +
     (user ? short("logout", "wide") : "") +
     "</section>";
-  updateMailButton();
 }
 function feedback(key) {
   const el = main.querySelector(".feedback");
@@ -1052,9 +1034,7 @@ async function authAction(a) {
     if (a !== "create" && !/^[a-zA-Z0-9]{20}$/.test(v.code))
       return feedback("joinHint");
     feedback("loading");
-    await user.getIdToken(true);
     if (!configured) return error("offline");
-    if (!user?.emailVerified) return error("sent");
     classStore ??= await import("./class-store");
     if (a === "create") {
       if (!check(["school", "grade"])) return error();
@@ -1090,24 +1070,7 @@ async function authAction(a) {
   if (!check(a === "reset" ? ["email"] : user ? [] : ["email", "password"]))
     return error("authError");
   try {
-    const result = await cloud.login(
-      a,
-      v.email,
-      form.elements.password?.value,
-      lang,
-    );
-    if (a === "refresh") {
-      user = result;
-      render();
-    }
-    if (a === "refresh" && !user.emailVerified) feedback("verifyHint");
-    if (["verify", "register"].includes(a)) {
-      const uid = cloud.currentUid();
-      if (uid)
-        localStorage.setItem("mc.mail." + uid, String(Date.now() + 60000));
-      updateMailButton();
-      feedback("sent");
-    }
+    await cloud.login(a, v.email, form.elements.password?.value, lang);
     if (a === "reset") feedback("sent");
   } catch (e) {
     feedback(
@@ -1300,15 +1263,7 @@ document.addEventListener("submit", (e) => {
     v = values(form);
   if (!dialog.open)
     return run(() =>
-      action(
-        user
-          ? user.emailVerified
-            ? form.elements.code?.value
-              ? "open"
-              : "create"
-            : "refresh"
-          : "login",
-      ),
+      action(user ? (form.elements.code?.value ? "open" : "create") : "login"),
     );
   if (!submit) return;
   if (

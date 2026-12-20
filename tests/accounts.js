@@ -25,28 +25,16 @@ async function signup(role) {
   await fill(p, "email", email);
   await fill(p, "password", "Example1234");
   await click(p, "register");
-  await p.waitForSelector('[data-a="refresh"]');
-  assert.equal(await p.locator('[data-a="create"]').count(), 0);
-  let code;
-  for (let i = 0; i < 30 && !code; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const { oobCodes } = await (
-      await fetch(base + "/emulator/v1/projects/demo-class/oobCodes")
-    ).json();
-    code = oobCodes.find((x) => x.email === email);
-  }
-  assert.ok(code);
-  const res = await fetch(
-    base +
-      "/identitytoolkit.googleapis.com/v1/accounts:update?key=emulator-only",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ oobCode: code.oobCode }),
-    },
-  );
-  assert.ok(res.ok);
-  await click(p, "refresh");
+  await p.waitForSelector("[data-a=create]");
+  const { oobCodes } = await (
+    await fetch(base + "/emulator/v1/projects/demo-class/oobCodes")
+  ).json();
+  assert.ok(!oobCodes.some((x) => x.email === email));
+  await click(p, "logout");
+  await click(p, "use");
+  await fill(p, "email", email);
+  await fill(p, "password", "Example1234");
+  await click(p, "login");
   await p.waitForSelector("[data-a=create]");
   return p;
 }
@@ -60,7 +48,7 @@ try {
     .split("\n")
     .at(-1);
   assert.equal(code.length, 20);
-  console.log("Verified owner created class");
+  console.log("Unverified owner created class");
   const b = await signup("student");
   await b.locator("summary").last().click();
   await fill(b, "code", "myclass1234");

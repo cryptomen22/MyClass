@@ -1,9 +1,9 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function verified() {return request.auth != null && request.auth.token.email_verified == true;}
+  function signedIn() {return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';}
   match /classes/{cid} {
-   function owner() {return verified() && get(/databases/$(database)/documents/classes/$(cid)).data.owner == request.auth.uid;}
+   function owner() {return signedIn() && get(/databases/$(database)/documents/classes/$(cid)).data.owner == request.auth.uid;}
    function member() {return get(/databases/$(database)/documents/classes/$(cid)/access/$(request.auth.uid)).data.role == 'member';}
    function valid() {
     let d = request.resource.data;
@@ -12,14 +12,14 @@ service cloud.firestore {
      && d.schedule.keys().hasOnly(['lessons','events','checks'])
      && d.schedule.lessons is list && d.schedule.events is list && d.schedule.checks is list;
    }
-   allow create: if verified() && request.resource.data.owner == request.auth.uid && valid() && request.resource.data.revision == 0;
-   allow get: if verified() && (resource.data.owner == request.auth.uid || member());
+   allow create: if signedIn() && request.resource.data.owner == request.auth.uid && valid() && request.resource.data.revision == 0;
+   allow get: if signedIn() && (resource.data.owner == request.auth.uid || member());
    allow update: if owner() && valid() && request.resource.data.owner == resource.data.owner
       && request.resource.data.revision == resource.data.revision + 1;
    match /access/{uid} {
-    allow get: if verified() && (request.auth.uid == uid || owner());
+    allow get: if signedIn() && (request.auth.uid == uid || owner());
     allow list: if owner();
-    allow create: if verified() && uid == request.auth.uid && request.resource.data == {'role':'pending'}
+    allow create: if signedIn() && uid == request.auth.uid && request.resource.data == {'role':'pending'}
      && exists(/databases/$(database)/documents/classes/$(cid));
     allow update: if owner() && resource.data.role == 'pending' && request.resource.data == {'role':'member'};
     allow delete: if owner();
