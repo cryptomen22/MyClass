@@ -111,7 +111,7 @@ function close() {
 }
 function landing() {
   main.innerHTML = `<header>${logo()}${headerTools()}</header>
- <section class="landing"><div class="hero"><div><h1>${t("hero")}<br><em>${t("focus")}</em></h1><p>${t("intro")}</p></div><img src="/school.svg" alt=""></div>
+ <section class="landing"><div class="hero"><div><h1>${t("hero")}<br><em>${t("focus")}</em></h1><p>${t("intro")}</p></div><img src="${import.meta.env.BASE_URL}school.svg" alt=""></div>
  <div class="choices">${["demo", "use"].map((k, j) => b(k, `<span class="tile">${i(k)}</span><span><strong>${t(k)}</strong><small>${t(j ? "real" : "sample")}</small></span>${arrow}`, "choice " + k)).join("")}</div></section>`;
 }
 function render() {

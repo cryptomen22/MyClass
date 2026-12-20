@@ -4,6 +4,16 @@ Cosmo Hacks 2026 • Middle and High School • Tech for Student & Community Lif
 
 A mobile planner for school life. Make time for two final exams on Wednesday while keeping basketball practice on Monday.
 
+## Try the demo
+
+Choose **Try Demo → Week Ahead → Biology → Find study time**. Select a slot and tap **Add to plan**. Check how much free time remains, then plan for Algebra. The radar warns you if your choice would use another assignment’s last available study window.
+
+The demo uses fictional students and saves changes in your browser. Switch between English, Қазақша and Русский or choose a light or dark theme. The shared classroom uses Firebase Authentication and Firestore. Shared access was tested with local emulators. Production email delivery and permissions still need verification.
+
+## GitHub Pages
+
+Run `npm ci`, then `npm run pages`. Commit the generated `docs/` directory and select **Settings → Pages → Deploy from a branch → main → /docs**. Relative asset URLs support project sites. The browser build contains Firebase’s public web configuration. Access control depends on Firestore rules. Keep service account credentials out of the repository.
+
 ## Запуск
 
 Нужен Node.js 22.12+ или 24 и npm. В каталоге проекта выполните
@@ -46,7 +56,7 @@ npx vite preview --port 3000
 Используется существующий проект my-class-a3535, база (default), asia-south2, Spark. Веб-конфигурация предоставлена Санжаром. Публичный API Firebase Auth подтвердил номер проекта 158162812100. В разрешённых доменах на момент проверки были localhost, my-class-a3535.firebaseapp.com и my-class-a3535.web.app. Настройки консоли и рабочие правила из этой среды не менялись.
 
 1. В [консоли проекта](https://console.firebase.google.com/project/my-class-a3535/settings/general) уже зарегистрировано веб-приложение. Создавать ещё одно не нужно.
-2. В рабочей папке и ZIP веб-параметры apiKey и appId включены в `.env.local` как VITE_API_KEY и VITE_APP_ID. Этот файл исключён из Git. Для нового клона скопируйте их из Project settings → General → Your apps и пересоберите Vite. Остальные параметры заданы в cloud.js. Данные веб-конфигурации публичны в браузере. Не добавляйте в Vite сервисные ключи, пароли или токены.
+2. В локальной среде веб-параметры apiKey и appId включены в `.env.local` как VITE_API_KEY и VITE_APP_ID. Этот файл исключён из Git. Для нового клона скопируйте их из Project settings → General → Your apps и пересоберите Vite. Остальные параметры заданы в cloud.js. Данные веб-конфигурации публичны в браузере. Не добавляйте в Vite сервисные ключи, пароли или токены.
 3. В Authentication → Sign-in method проверьте включение Email/Password. В Settings → Authorized domains проверьте домен размещения, особенно для переходов по ссылкам в письмах. Проверьте шаблоны подтверждения почты и восстановления пароля.
 4. Откройте Firestore Database → (default) → Rules. Сверьте текущие правила с firestore.rules перед публикацией. При исходных закрытых правилах вставьте содержимое firestore.rules и нажмите Publish. Не включайте тестовый режим. Настройки тарифа и региона оставьте прежними.
 5. Перезапустите Vite или пересоберите приложение. В двух отдельных профилях браузера зарегистрируйте тестовые адреса, подтвердите письма и нажмите I verified my email. Создайте класс, скопируйте ID из My Class. Во втором профиле выберите Request access. Сравните UID, одобрите в My Class и проверьте появление общего события. Повторите проверку отказа с третьим аккаунтом. Отдельно проверьте доставку письма сброса пароля.

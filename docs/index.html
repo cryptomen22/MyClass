@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f9fe" />
+    <script>
+      const pref = localStorage.getItem("mc.theme");
+      document.documentElement.dataset.theme =
+        pref === "dark" ||
+        (pref !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+          ? "dark"
+          : "light";
+    </script>
+    <link rel="icon" href="./book.svg" />
+    <title>My Class</title>
+    <script type="module" crossorigin src="./assets/index-CQI-IPhn.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C0xNYdzC.css">
+  </head>
+  <body>
+    <main></main>
+    <dialog></dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
