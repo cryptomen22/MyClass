@@ -9,12 +9,13 @@ import {
   active,
   lessons,
   free,
-  slots,
+  studyOptions,
   upsert,
   validate,
   merge,
   validDate,
 } from "./model";
+import { selectTheme, themeSelect, toggleTheme } from "./theme";
 import { seed } from "./demo";
 import { readDemo, writeDemo, readPrivate, writePrivate } from "./storage";
 import { lang, t, language } from "./i18n";
@@ -39,6 +40,7 @@ let today = iso(new Date()),
   data,
   user,
   cloud,
+  classStore,
   cid,
   owner,
   people = [],
@@ -63,7 +65,10 @@ const plain = (s) =>
 const name = (s) => esc(plain(s));
 const entered = (s) => (demo() && s?.startsWith("@") ? "@" + s : s);
 const item = (list, id) => list.find((x) => x.id === id);
-const weekday = (d) => fmt(d, { weekday: "long" });
+const weekday = (d) => {
+  const text = fmt(d, { weekday: "long" });
+  return text[0].toLocaleUpperCase(lang) + text.slice(1);
+};
 const full = (d) => weekday(d) + ", " + fmt(d);
 const sum = (w) => w.reduce((n, [a, z]) => n + z - a, 0);
 const short = (k, style = "") => b(k, t(k), style);
@@ -72,6 +77,10 @@ const plusBtn = (k, a = k) => b(a, i("add") + t(k), "soft");
 const pair = (...html) => '<div class="pair">' + html.join("") + "</div>";
 const note = (x) => '<p class="note">' + x + "</p>";
 const stamp = (type) => `<span class="tag ${type}">${i(type)}${t(type)}</span>`;
+const assessment = (type) =>
+  lang === "en" ? t(type) : t(type) + " · " + t(type + "info");
+const headerTools = () =>
+  '<div class="tools">' + toggleTheme() + languageSelect() + "</div>";
 const school = () => name(data.school) + " · " + esc(data.grade);
 function toast(msg) {
   clearTimeout(timer);
@@ -80,28 +89,38 @@ function toast(msg) {
   timer = setTimeout(() => (notice.className = ""), 3800);
 }
 function error(msg = "invalid") {
-  if (dialog.open) dialog.querySelector(".error").textContent = t(msg);
-  else toast(msg);
+  if (dialog.open) {
+    const message = dialog.querySelector(".error");
+    message.textContent = t(msg);
+    message.scrollIntoView({ block: "nearest" });
+  } else toast(msg);
 }
 function modal(key, body, fn, action, save = "save") {
   submit = fn;
   modalAction = action;
-  dialog.innerHTML = `<div class="row"><h2>${t(key)}</h2>${b("close", i("close"), "circle", "close")}</div><form novalidate>${body}<div class="error" role="alert"></div>${fn ? '<button class="primary wide">' + t(save) + "</button>" : ""}</form>`;
+  dialog.dataset.kind = key;
+  dialog.setAttribute("aria-label", t(key));
+  dialog.innerHTML = `<div class="row"><h2>${t(key)}</h2>${b("close", i("close"), "circle", "close")}</div><form id="editor" novalidate>${body}<div class="error" role="alert"></div></form>${fn ? '<button form="editor" class="primary wide">' + t(save) + "</button>" : ""}`;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
+  dialog.querySelector("form").scrollTop = 0;
 }
 function close() {
   dialog.close();
   submit = modalAction = null;
 }
 function landing() {
-  main.innerHTML = `<header>${logo()}${languageSelect()}</header>
+  main.innerHTML = `<header>${logo()}${headerTools()}</header>
  <section class="landing"><div class="hero"><div><h1>${t("hero")}<br><em>${t("focus")}</em></h1><p>${t("intro")}</p></div><img src="/school.svg" alt=""></div>
  <div class="choices">${["demo", "use"].map((k, j) => b(k, `<span class="tile">${i(k)}</span><span><strong>${t(k)}</strong><small>${t(j ? "real" : "sample")}</small></span>${arrow}`, "choice " + k)).join("")}</div></section>`;
 }
 function render() {
   document.documentElement.lang = lang;
   document.title = t("brand");
+  const route = [mode, !!data, page, day].join(":");
+  main.classList.toggle("changing", main.dataset.route !== route);
+  main.dataset.route = route;
+  main.dataset.page = page;
   if (!mode) return landing();
   if (!data) return account();
   const nav =
@@ -119,7 +138,7 @@ function nextLesson() {
       (l) => d !== today || minutes(l.end) > now(),
     );
     if (l)
-      return `<div class="banner"><div><small>${t(d === today && minutes(l.start) <= now() ? "now" : "next")}</small><h2>${name(l.title)}</h2><span>${d !== today ? full(d) + " · " : ""}${l.start}–${l.end} ${l.room ? " · " + t("room") + " " + esc(l.room) : ""}</span></div></div>`;
+      return `<div class="banner"><div><small>${t(d === today && minutes(l.start) <= now() ? "now" : "next")}</small><h2>${name(l.title)}</h2><span>${d !== today ? full(d) + "<br>" : ""}<time>${l.start}–${l.end}</time>${l.room ? " · " + t("room") + " " + esc(l.room) : ""}</span></div></div>`;
   }
   return "";
 }
@@ -137,13 +156,30 @@ function strip() {
         ];
         return b(
           "day:" + d,
-          `<small>${fmt(d, { weekday: "short" })}</small><strong>${date(d).getDate()}</strong><div>${tags.map((k) => i(k)).join("")}</div>`,
+          `<small>${fmt(d, { weekday: "short" })}</small><strong>${date(d).getDate()}</strong><div class="${checks(d).length ? "exam" : ""}">${tags.map((k) => i(k)).join("")}</div>`,
           (day === d ? "chosen " : "") + (tags.length ? "marked" : ""),
         );
       })
       .join("") +
     "</div>"
   );
+}
+function dayCount() {
+  const count = checks(day).length;
+  if (count)
+    return lang === "en"
+      ? count + " " + (count === 1 ? t("oneCheck") : t("checks").toLowerCase())
+      : t("checks") + " · " + count;
+  const ls = lessons(data.s, day);
+  return ls.length
+    ? t("lessons") +
+        " · " +
+        ls.length +
+        "  /  " +
+        ls[0].start +
+        "–" +
+        ls.at(-1).end
+    : t("weekend");
 }
 function dashboard() {
   const mon = monday(day),
@@ -152,17 +188,17 @@ function dashboard() {
   return `<section class="row heading"><div><h1>${t(page)}</h1><p>${week ? fmt(mon) + " – " + fmt(plus(mon, 6), { day: "numeric", month: "short", year: "numeric" }) : full(day)}</p></div>
  ${week ? '<div class="tools">' + b("prev", i("prev"), "circle", "prev") + b("forward", arrow, "circle", "nextWeek") + "</div>" : b("week", t("nextWeek") + arrow, "soft")}</section>
  ${week ? strip() : nextLesson()}
- ${b(w ? "jump" : "set", i("free") + (w ? t("free") + " · " + dur(sum(w)) : t("set")) + arrow, "summary")}
- <div class="grid"><div class="panel timeline"><div class="row"><h2>${week ? full(day) : t("lessons")}</h2>${owner ? b("add", i("add"), "circle primary", "add") : ""}</div>${timeline()}</div>
+ <div class="daySummary" aria-live="polite">
+ ${week ? `<div><strong>${full(day)}</strong><small>${dayCount()}</small></div>` : ""}
+ ${b(w ? "jump" : "set", i("free") + (w ? `<span>${t("free")}<b>${dur(sum(w))}</b></span>` : t("set")) + arrow, "summary")}
+ </div>
+ <div class="grid"><div class="panel timeline"><div class="row"><h2>${t("lessons")}</h2>${owner ? b("add", i("add"), "circle primary", "add") : ""}</div>${timeline()}</div>
  <aside>${radar()}${windows()}</aside></div>`;
 }
 function timeline() {
   const { p, s } = data,
     ls = lessons(s, day);
-  let html = s.events
-    .filter((e) => e.date === day)
-    .map((e) => b("event:" + e.id, stamp("event") + name(e.title), "eventRow"))
-    .join("");
+  let html = "";
   let last = 0;
   for (const l of ls) {
     const gap = minutes(l.start) - last;
@@ -185,7 +221,7 @@ function timeline() {
       "lesson",
     );
   }
-  const tasks = p.tasks.filter((x) => x.date === day);
+  const tasks = page === "week" ? [] : p.tasks.filter((x) => x.date === day);
   return (
     html +
     (ls.length ? "" : note(t("empty"))) +
@@ -211,47 +247,104 @@ function target(x) {
   const l = item(lessons(data.s, x.date), x.lesson);
   return { title: name(l.title), date: x.date, time: l.start };
 }
-function radar() {
-  const { p } = data,
-    week = page === "week",
-    start = week ? monday(day) : today;
-  let rows = "";
-  for (const d of days(start, week ? 7 : 14)) {
-    const list = [...checks(d), ...p.tasks.filter((x) => x.date === d)];
-    if (!list.length) continue;
-    rows +=
-      "<h4>" +
-      full(d) +
-      (checks(d).length
-        ? " · " +
-          (lang === "en"
-            ? checks(d).length +
-              " " +
-              (checks(d).length === 1
-                ? t("oneCheck")
-                : t("checks").toLowerCase())
-            : t("checks") + " · " + checks(d).length)
-        : "") +
-      "</h4>";
-    for (const x of list) {
-      const a = target(x),
-        n = x.type ? p.durations?.[x.id] : x.duration,
-        plan = p.plans.find((r) => r.task === x.id);
+function radarRow(x, d) {
+  const a = target(x),
+    n = x.type ? data.p.durations?.[x.id] : x.duration;
+  const plan = data.p.plans.find((r) => r.task === x.id);
+  const label = x.type ? t(x.type) : x.due === d ? t("dueToday") : t("tasks");
+  const when = x.type || x.due === d ? a.time : "";
+  const sub = [label, when, n ? dur(n) : ""].filter(Boolean).join(" · ");
+  const status = x.done
+    ? t("done")
+    : plan
+      ? t("planned") + " · " + fmt(plan.date) + " " + plan.start
+      : "";
+  return b(
+    (x.type ? "check:" : "task:") + x.id,
+    `<span class="tile ${x.type || "tasks"}">${i(x.done ? "done" : x.type || "tasks")}</span><span><strong>${a.title}</strong><small>${sub}</small>${status ? '<small class="green">' + status + "</small>" : ""}</span>${arrow}`,
+    "line",
+  );
+}
+function radarGroup(d, withEvents = false, showAll = false) {
+  const list = [
+    ...checks(d).sort((x, y) => target(x).time.localeCompare(target(y).time)),
+    ...data.p.tasks.filter((x) =>
+      withEvents
+        ? x.date === d || (x.due === d && !x.done)
+        : !x.done && (x.due || x.date) === d,
+    ),
+  ];
+  let rows = list.map((x) => radarRow(x, d)).join("");
+  if (withEvents || d === today) {
+    for (const e of data.s.events.filter((e) => e.date === d))
       rows += b(
-        (x.type ? "check:" : "task:") + x.id,
-        `<span class="tile ${x.type || "tasks"}">${i(x.type || "tasks")}</span><span><strong>${a.title}</strong><small>${x.type ? t(x.type) + " · " + t(x.type + "info") : t("tasks")}${n ? " · " + dur(n) : ""}</small>${x.done || plan ? '<small class="green">' + t(x.done ? "done" : "planned") + (plan ? " · " + fmt(plan.date) + " " + plan.start : "") + "</small>" : ""}</span>${arrow}`,
+        "event:" + e.id,
+        `<span class="tile event">${i("event")}</span><span><strong>${name(e.title)}</strong><small>${t("event")}</small></span>${arrow}`,
         "line",
       );
+    for (const plan of data.p.plans.filter((plan) => plan.date === d)) {
+      const task =
+        item(data.s.checks, plan.task) || item(data.p.tasks, plan.task);
+      if (task && !list.includes(task))
+        rows += b(
+          (task.type ? "check:" : "task:") + task.id,
+          `<span class="tile">${i("book")}</span><span><strong>${target(task).title}</strong><small>${t("prep")} · ${plan.start}–${plan.end}</small></span>${arrow}`,
+          "line",
+        );
     }
   }
-  return (
-    '<section class="panel radar"><h2>' +
-    i("radar") +
-    t("radar") +
-    "</h2>" +
-    (rows || note(t("clear"))) +
-    "</section>"
-  );
+  if (!rows) return "";
+  const group = showAll
+    ? b("showDate:" + d, full(d) + arrow, "showDate")
+    : withEvents && d === day
+      ? ""
+      : "<h4>" + full(d) + "</h4>";
+  return '<section class="radarGroup">' + group + rows + "</section>";
+}
+function radar() {
+  const week = page === "week";
+  let rows = week
+    ? radarGroup(day, true)
+    : days(today, 14)
+        .map((d) => radarGroup(d))
+        .filter(Boolean)
+        .slice(0, 3)
+        .join("");
+  if (week && !rows) {
+    const first = lessons(data.s, day)[0];
+    const activity = active(data.p.routine, day)[0]?.blocks[0];
+    if (first)
+      rows = b(
+        "detail:" + first.id,
+        '<span class="tile">' +
+          i("book") +
+          "</span><span><strong>" +
+          name(first.title) +
+          "</strong><small>" +
+          t("first") +
+          " · " +
+          first.start +
+          "</small></span>" +
+          arrow,
+        "line",
+      );
+    if (activity)
+      rows += b(
+        "jump",
+        '<span class="tile">' +
+          i("free") +
+          "</span><span><strong>" +
+          name(activity.title) +
+          "</strong><small>" +
+          activity.start +
+          "–" +
+          activity.end +
+          "</small></span>" +
+          arrow,
+        "line",
+      );
+  }
+  return `<section class="panel radar"><div class="row"><h2>${i("radar")}${t("radar")}</h2>${week ? b("weekRadar", t("allWeek") + arrow, "weekLink") : ""}</div>${rows || note(t(week ? "nothing" : "clear"))}</section>`;
 }
 function windows() {
   const p = data.p,
@@ -314,7 +407,7 @@ async function commit(patch) {
   const next = { ...data, ...patch };
   if (patch.s) validate(patch.s);
   if (demo()) writeDemo(next);
-  else if (patch.s) await cloud.save(cid, patch.s, revision);
+  else if (patch.s) await classStore.save(cid, patch.s, revision);
   else writePrivate(user.uid, cid, next.p);
   data = next;
   close();
@@ -388,9 +481,7 @@ function shared(key, id, lessonId) {
       "</select></label><label>" +
       t("check") +
       '<select name="type">' +
-      ["SOR", "SOCH"]
-        .map((k) => option(k, t(k) + " · " + t(k + "info"), r.type))
-        .join("") +
+      ["SOR", "SOCH"].map((k) => option(k, assessment(k), r.type)).join("") +
       "</select></label>";
   else fields += f(isLesson ? "subject" : "title", "title", plain(r.title));
   if (isLesson)
@@ -604,9 +695,7 @@ function study(x) {
     info.title +
     "</h2>" +
     note(
-      (x.type
-        ? t(x.type) + " · " + t(x.type + "info") + " · "
-        : t("due") + " · ") +
+      (x.type ? assessment(x.type) + " · " : t("due") + " · ") +
         (info.date ? full(info.date) + " " + info.time : t("optional")),
     );
   const edit = x.type
@@ -632,19 +721,43 @@ function study(x) {
       const n = +v.duration;
       if (!n) return error("need");
       if (!info.date) return error("dueNeed");
-      const available = slots(data.p, today, now(), info.date, info.time, n);
+      const otherTasks = [...data.s.checks, ...data.p.tasks]
+        .filter(
+          (y) =>
+            y.id !== x.id &&
+            !y.done &&
+            !data.p.plans.some((plan) => plan.task === y.id),
+        )
+        .map((y) => ({
+          ...target(y),
+          id: y.id,
+          duration: y.type ? data.p.durations?.[y.id] : y.duration,
+        }))
+        .filter((y) => y.date && y.date >= today && y.duration > 0);
+      const available = studyOptions(
+        data.p,
+        today,
+        now(),
+        { ...info, id: x.id, duration: n },
+        otherTasks,
+        day,
+      );
       if (!available.length) {
         error("none");
         return;
       }
       modal(
         "find",
-        head +
+        "<h3>" +
+          info.title +
+          " · " +
+          dur(n) +
+          "</h3>" +
           '<div class="slots">' +
           available
             .map(
               (slot, j) =>
-                `<label><input type="radio" name="slot" value="${j}" required><span>${full(slot.date)}<strong>${slot.start}–${slot.end}</strong><small>${t("free")} · ${slot.start}–${slot.until}</small></span></label>`,
+                `<label><input type="radio" name="slot" value="${j}" required><span>${full(slot.date)}<strong>${slot.start}–${slot.end}</strong><small>${t("rest")} · ${dur(slot.left)}</small>${slot.suggested ? '<small class="green">' + i("done") + t("suggestion") + "</small>" : ""}${slot.blocked.length ? '<small class="warning">' + i("warning") + t("lastSlot") + " · " + slot.blocked.map((id) => item(otherTasks, id).title).join(", ") + "</small>" : ""}</span></label>`,
             )
             .join("") +
           "</div>",
@@ -659,16 +772,35 @@ function study(x) {
               p.durations ??= {};
               p.durations[x.id] = n;
             } else item(p.tasks, x.id).duration = n;
-            p.plans.push({ ...slot, id: uid(), task: x.id });
+            p.plans.push({
+              date: slot.date,
+              start: slot.start,
+              end: slot.end,
+              id: uid(),
+              task: x.id,
+            });
           });
           document
             .querySelector(".amount")
-            ?.scrollIntoView({ block: "center" });
+            ?.scrollIntoView({
+              block: "center",
+              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "instant"
+                : "smooth",
+            });
           toast(t("rest") + " · " + dur(sum(free(data.p, day))));
         },
         null,
         "plan",
       );
+      const recommended = dialog
+        .querySelector(".slots .green")
+        ?.closest("label");
+      if (recommended) dialog.querySelector(".slots").prepend(recommended);
+      dialog.querySelector("button.primary").disabled = true;
+      dialog.querySelector(".slots").onchange = () => {
+        dialog.querySelector("button.primary").disabled = false;
+      };
     },
     null,
     "find",
@@ -735,8 +867,9 @@ function importSchedule() {
   input.click();
 }
 const configured =
-  (import.meta.env.DEV && import.meta.env.MODE === "emulator") ||
-  !!(import.meta.env.VITE_APP_ID && import.meta.env.VITE_API_KEY);
+  import.meta.env.MODE !== "portable" &&
+  ((import.meta.env.DEV && import.meta.env.MODE === "emulator") ||
+    !!(import.meta.env.VITE_APP_ID && import.meta.env.VITE_API_KEY));
 let stopAuth,
   pending = false;
 function detach() {
@@ -780,7 +913,8 @@ function account() {
   const create =
     f("schoolName", "school") + f("grade") + short("create", "primary wide");
   const content = !configured
-    ? note(t("offline")) + short("demo", "primary wide")
+    ? note(t(import.meta.env.MODE === "portable" ? "portable" : "offline")) +
+      short("demo", "primary wide")
     : !cloud
       ? t("loading")
       : !user
@@ -794,7 +928,7 @@ function account() {
   main.innerHTML =
     "<header>" +
     logo() +
-    languageSelect() +
+    headerTools() +
     '</header><section class="panel account"><div class="row"><h2>' +
     t("use") +
     "</h2>" +
@@ -821,7 +955,7 @@ function openClass(id) {
     error("fail");
   };
   subscriptions.push(
-    cloud.subscribe(
+    classStore.subscribe(
       id,
       (x) => {
         if (!x) return fail();
@@ -835,7 +969,7 @@ function openClass(id) {
           owner = x.owner === user.uid;
           if (!data && owner)
             subscriptions.push(
-              cloud.members(
+              classStore.members(
                 id,
                 (list) => {
                   people = list;
@@ -877,18 +1011,21 @@ async function authAction(a) {
     return;
   }
   if (["create", "open", "request"].includes(a)) {
+    if (!configured) return error("offline");
+    if (!user?.emailVerified) return error("sent");
+    classStore ??= await import("./class-store");
     if (a === "create") {
       if (!check(["school", "grade"])) return error();
-      return openClass(await cloud.create(v.school, v.grade));
+      return openClass(await classStore.create(v.school, v.grade));
     }
     if (!check(["code"])) return error();
     if (a === "open") return openClass(v.code);
-    await cloud.request(v.code);
+    await classStore.request(v.code);
     localStorage.setItem("mc.last." + user.uid, v.code);
     pending = true;
     render();
     subscriptions.push(
-      cloud.status(
+      classStore.status(
         v.code,
         (role) => {
           if (role === "member") openClass(v.code);
@@ -917,14 +1054,23 @@ async function authAction(a) {
       render();
     }
     if (["verify", "reset"].includes(a)) toast("sent");
-  } catch {
-    error("authError");
+  } catch (e) {
+    error(
+      {
+        "auth/network-request-failed": "network",
+        "auth/operation-not-allowed": "provider",
+        "auth/too-many-requests": "later",
+        "auth/invalid-credential": "credentials",
+        "auth/invalid-api-key": "offline",
+      }[e.code] || "authError",
+    );
   }
 }
 const values = (form) =>
   Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
 async function action(key) {
   const [a, id] = key.split(":");
+  if (a === "theme") return selectTheme();
   if (a === "close") return close();
   if (a === "exit") return home();
   if (a === "demo") {
@@ -941,7 +1087,12 @@ async function action(key) {
     mode = "cloud";
     render();
     if (configured) {
-      cloud = await import("./cloud");
+      try {
+        cloud = await import("./cloud");
+      } catch {
+        home();
+        return error("network");
+      }
       stopAuth = cloud.watch((u) => {
         detach();
         close();
@@ -956,6 +1107,7 @@ async function action(key) {
     return modal(
       "settings",
       languageSelect() +
+        themeSelect() +
         (demo()
           ? short("resetDemo", "soft wide") + short("exit", "wide")
           : short("switch", "soft wide") + short("logout", "wide")),
@@ -974,8 +1126,20 @@ async function action(key) {
   if (a === "today" || a === "week" || a === "brand") {
     window.scrollTo(0, 0);
     page = a;
-    day = a === "week" ? plus(monday(today), 7) : today;
+    day = today;
+    if (a === "week") {
+      const next = plus(monday(today), 7);
+      day = days(next).find((d) => checks(d).length) || next;
+    }
     return render();
+  }
+  if (a === "showDate") {
+    close();
+    day = id;
+    page = "week";
+    render();
+    window.scrollTo(0, 0);
+    return;
   }
   if (a === "view") {
     close();
@@ -984,11 +1148,36 @@ async function action(key) {
     render();
     return document
       .querySelector(".amount")
-      ?.scrollIntoView({ block: "center" });
+      ?.scrollIntoView({
+        block: "center",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
   }
   if (a === "day" || a === "prev" || a === "forward") {
+    const previousFocus = document.activeElement?.dataset.a;
     day = id || plus(day, a === "prev" ? -7 : 7);
-    return render();
+    render();
+    if (previousFocus === key)
+      document
+        .querySelector(a === "day" ? ".strip .chosen" : '[data-a="' + a + '"]')
+        ?.focus({ preventScroll: true });
+    return;
+  }
+  if (a === "weekRadar")
+    return modal(
+      "allWeek",
+      days(monday(day))
+        .map((d) => radarGroup(d, true, true))
+        .join("") || note(t("clear")),
+    );
+  if (a === "event" && !owner) {
+    const e = item(data.s.events, id);
+    return modal(
+      "event",
+      "<h2>" + name(e.title) + "</h2>" + note(full(e.date)),
+    );
   }
   if (a === "detail") return detail(item(lessons(data.s, day), id));
   if (a === "add")
@@ -1003,7 +1192,12 @@ async function action(key) {
   if (a === "jump")
     return document
       .querySelector(".amount")
-      .scrollIntoView({ block: "center" });
+      .scrollIntoView({
+        block: "center",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
   if (a === "routine" || a === "set") return routine();
   if (a === "student") return student(id);
   if (a === "cancel")
@@ -1015,7 +1209,7 @@ async function action(key) {
     if (a === "editCheck" || a === "newCheck")
       return shared("checks", a === "editCheck" ? id : null, id);
     if (a === "approve" || a === "deny")
-      return cloud.approve(cid, id, a === "approve");
+      return classStore.approve(cid, id, a === "approve");
     if (a === "import") return importSchedule();
   }
   if (modalAction)
@@ -1055,6 +1249,7 @@ document.addEventListener("submit", (e) => {
   run(() => submit(v));
 });
 document.addEventListener("change", (e) => {
+  if (e.target.id === "appearance") selectTheme(e.target.value);
   if (e.target.id === "lang") {
     language(e.target.value);
     render();

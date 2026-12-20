@@ -144,6 +144,7 @@ export|Export schedule|Кестені жүктеп алу|Экспорт рас�
 import|Import schedule|Кестені жүктеу|Импорт расписания
 preview|Import preview|Алдын ала көру|Предпросмотр импорта
 merge|Matching IDs will be updated. Personal records stay on this device.|Бірдей ID жазбалары жаңарады. Жеке деректер құрылғыда қалады.|Записи с тем же ID обновятся. Личные данные останутся на устройстве.
+portable|This file includes the demo. Open the web app to sign in.|Бұл файлда демо бар. Кіру үшін веб-қосымшаны аш.|В этом файле доступно демо. Для входа в аккаунт открой веб-приложение.
 offline|School sign-in needs a Firebase web configuration. Try the demo now.|Кіру үшін Firebase веб-баптаулары қажет. Демоны көр.|Для входа нужна веб-конфигурация Firebase. Пока доступно демо.
 email|Email|Электрондық пошта|Почта
 password|Password|Құпиясөз|Пароль
@@ -166,6 +167,10 @@ approve|Approve|Мақұлдау|Одобрить
 member|Member|Қатысушы|Участник
 owner|Owner|Иесі|Владелец
 switch|Switch class|Сыныпты ауыстыру|Сменить класс
+credentials|Incorrect email or password.|Пошта немесе құпиясөз қате.|Неверная почта или пароль.
+provider|Email sign-in is disabled in Firebase.|Firebase жүйесінде пошта арқылы кіру өшірулі.|В Firebase отключён вход по почте.
+network|Check your internet connection.|Интернет байланысын тексер.|Проверь подключение к интернету.
+later|Too many attempts. Please try again later.|Әрекет тым көп. Кейін қайтала.|Слишком много попыток. Попробуй позже.
 authError|Check your email and password (at least 6 characters), or try again later.|Пошта мен құпиясөзді (кемінде 6 таңба) тексер немесе кейін қайтала.|Проверь почту и пароль (от 6 символов) или повтори позже.
 loading|Loading…|Жүктелуде…|Загрузка…`;
 const dict = new Map(

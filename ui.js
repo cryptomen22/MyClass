@@ -1,6 +1,10 @@
 import { lang, t, langs } from "./i18n";
 import { date } from "./model";
 const paths = {
+  moon: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  warning: "M12 3 2 21h20L12 3zM12 10v4m0 3v.1",
   today: "M4 5h16v16H4zM8 3v5m8-5v5M4 11h16M9 16l2 2 4-4",
   week: "M3 4h18v16H3zM3 9h18M9 9v11m6-11v11",
   brand:
@@ -43,7 +47,7 @@ export const dur = (n) =>
     .filter(Boolean)
     .join(" ");
 export const btn = (a, html, cls = "", label = "") =>
-  `<button type="button" data-a="${esc(a)}" class="${cls}" ${label ? 'aria-label="' + esc(t(label)) + '"' : ""}>${html}</button>`;
+  `<button type="button" data-a="${esc(a)}" class="${cls}" ${a.startsWith("day:") ? `aria-pressed="${cls.includes("chosen")}"` : ""} ${label ? 'aria-label="' + esc(t(label)) + '"' : ""}>${html}</button>`;
 export const field = (
   key,
   name = key,
