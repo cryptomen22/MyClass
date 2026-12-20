@@ -1,8 +1,8 @@
-import { seed } from "./demo";
+import { seed, upgradeDemo } from "./demo";
 import { personal } from "./model";
 export const demoKey = "mc.demo.1";
 export const readDemo = (today) =>
-  JSON.parse(localStorage.getItem(demoKey)) || seed(today);
+  upgradeDemo(JSON.parse(localStorage.getItem(demoKey)) || seed(today));
 export const writeDemo = (data) =>
   localStorage.setItem(demoKey, JSON.stringify(data));
 export const localKey = (user, id) => "mc.private." + user + "." + id;

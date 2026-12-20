@@ -55,7 +55,7 @@ export function free(p, d) {
   if (a < end) out.push([a, end]);
   return out;
 }
-export function slots(p, day, now, deadline, time, n) {
+export function slots(p, day, now, deadline, time, n, limit = Infinity) {
   const res = [];
   if (!(n > 0)) return res;
   for (let d = day; d <= deadline; d = plus(d, 1)) {
@@ -69,6 +69,7 @@ export function slots(p, day, now, deadline, time, n) {
           end: clock(a + n),
           until: clock(b),
         });
+      if (res.length >= limit) return res;
     }
   }
   return res;
@@ -125,4 +126,38 @@ export function merge(s, data) {
   for (const [k, rows] of Object.entries(validate(data.schedule)))
     for (const r of rows) upsert(out[k], r, k === "lessons");
   return validate(out);
+}
+
+// Return at most two windows when checking a competing task. A single booking
+// can only consume one window, so two different fits are already sufficient.
+export function studyOptions(p, day, now, task, others, preferred) {
+  const options = slots(p, day, now, task.date, task.time, task.duration);
+  if (!options.length) return [];
+  const constraints = new Map();
+  for (const other of others) {
+    if (!other.duration || !other.date || other.id === task.id) continue;
+    const fits = slots(p, day, now, other.date, other.time, other.duration, 2);
+    if (fits.length !== 1) continue;
+    const w = fits[0];
+    if (!constraints.has(w.date)) constraints.set(w.date, []);
+    constraints.get(w.date).push({ w, other });
+  }
+  const choices = options.map((o) => {
+    const blocked = (constraints.get(o.date) || [])
+      .filter(
+        ({ w, other }) =>
+          minutes(o.start) - minutes(w.start) < other.duration &&
+          minutes(w.until) - minutes(o.end) < other.duration,
+      )
+      .map(({ other }) => other.id);
+    const left =
+      free(p, o.date).reduce((total, [a, z]) => total + z - a, 0) -
+      task.duration;
+    return { ...o, left, blocked };
+  });
+  const best =
+    choices.find((o) => !o.blocked.length && o.date === preferred) ||
+    choices.find((o) => !o.blocked.length);
+  if (best) best.suggested = true;
+  return choices;
 }

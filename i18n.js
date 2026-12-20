@@ -12,6 +12,22 @@ week|Week Ahead|Алдағы апта|Неделя
 nextWeek|Next week|Келесі апта|Следующая неделя
 prev|Previous week|Өткен апта|Предыдущая неделя
 settings|Settings|Баптаулар|Настройки
+appearance|Appearance|Көрініс|Оформление
+light|Light|Ашық|Светлая
+dark|Dark|Қараңғы|Тёмная
+auto|System|Жүйелік|Системная
+themeSwitch|Change theme|Тақырыпты ауыстыру|Сменить тему
+allWeek|Full week|Толық апта|Вся неделя
+agenda|Day planner|Күн жоспары|План дня
+first|First class|Алғашқы сабақ|Первый урок
+after|After school|Сабақтан кейін|После уроков
+nothing|Nothing planned|Жоспар жоқ|Планов нет
+suggestion|Recommended|Ұсынылады|Рекомендуем
+lastSlot|Uses the last available study window for|Соңғы бос уақытты алады|Исчезнет последнее окно для подготовки
+saved|Study time added|Дайындық қосылды|Подготовка добавлена
+dueToday|Due|Тапсыру|Сдать
+weekend|No classes|Сабақ жоқ|Без уроков
+selectTime|Choose a time|Уақытты таңда|Выбери время
 lang|Language|Тіл|Язык
 resetDemo|Reset demo|Демоны қалпына келтіру|Сбросить демо
 confirm|Confirm|Растау|Подтвердить
@@ -23,6 +39,32 @@ algebra|Algebra|Алгебра|Алгебра
 art|Art|Сурет|Рисование
 history|History|Тарих|История
 physics|Physics|Физика|Физика
+geography|Geography|География|География
+computing|Computer science|Информатика|Информатика
+chemistry|Chemistry|Химия|Химия
+geometry|Geometry|Геометрия|Геометрия
+music|Music|Музыка|Музыка
+pe|Physical education|Дене шынықтыру|Физкультура
+basketball|Basketball practice|Баскетбол жаттығуы|Тренировка по баскетболу
+robotics|Robotics club|Робототехника үйірмесі|Кружок робототехники
+guitar|Guitar lesson|Гитара сабағы|Урок гитары
+family|Family time|Отбасымен уақыт|Время с семьёй
+swimming|Swimming|Жүзу|Плавание
+cinema|Movie night|Кино кеші|Вечер кино
+assembly|Student council meeting|Оқушылар кеңесінің отырысы|Встреча школьного совета
+cleanup|Park cleanup|Саябақты тазалау|Уборка парка с классом
+books|Library book swap|Кітапханада кітап алмасу|Обмен книгами в библиотеке
+debate|Debate club finals|Пікірсайыс финалы|Финал школьных дебатов
+report|Graph three equations|Үш теңдеудің графигін салу|Построить графики трёх уравнений
+build|Test the robot’s sensors|Роботтың датчиктерін тексеру|Проверить датчики робота
+map|Label the river map|Картаға өзен атауларын жазу|Подписать реки на карте
+draft|Write a book review|Кітапқа пікір жазу|Написать отзыв о книге
+sketch|Sketch the school courtyard|Мектеп ауласының суретін салу|Нарисовать школьный двор
+booksClub|Book club|Кітап клубы|Книжный клуб
+kai|Kai Park|Кай Пак|Кай Пак
+sofi|Sofia Kim|София Ким|София Ким
+sam|Sam Carter|Сэм Картер|Сэм Картер
+lia|Lia Green|Лиа Грин|Лиа Грин
 chess|Chess|Шахмат|Шахматы
 training|Practice|Жаттығу|Тренировка
 fair|Science fair|Ғылым жәрмеңкесі|Научная ярмарка
@@ -40,8 +82,8 @@ checks|Assessments|Бағалау|Контрольные
 events|Events|Іс-шаралар|События
 event|Event|Іс-шара|Событие
 check|Assessment|Бағалау|Контрольная
-SOR|SOR|БЖБ|СОР
-SOCH|SOCH|ТЖБ|СОЧ
+SOR|Unit test|БЖБ|СОР
+SOCH|Final exam|ТЖБ|СОЧ
 SORinfo|Unit assessment|Бөлім бойынша жиынтық бағалау|Оценивание за раздел
 SOCHinfo|Term assessment|Тоқсандық жиынтық бағалау|Оценивание за четверть
 tasks|Homework|Үй тапсырмасы|Домашние задания
