@@ -131,7 +131,7 @@ function render() {
       .join("") +
     "</nav>";
   main.innerHTML = `<header>${logo()}${nav}<div class="tools">${demo() ? '<span class="demoLabel">' + t("badge") + "</span>" : ""}${b("settings", i("settings"), "circle", "settings")}</div></header>
- <div class="context">${i("use")}${school()}</div>${page === "brand" ? roster() : dashboard()}`;
+ <div class="context">${i("use")}${school()}</div>${demo() ? note(t("fiction")) : ""}${page === "brand" ? roster() : dashboard()}`;
 }
 function nextLesson() {
   for (const d of days(today, 15)) {
@@ -722,27 +722,31 @@ function study(x) {
       const n = +v.duration;
       if (!n) return error("need");
       if (!info.date) return error("dueNeed");
-      const otherTasks = [...data.s.checks, ...data.p.tasks]
-        .filter(
-          (y) =>
-            y.id !== x.id &&
-            !y.done &&
-            !data.p.plans.some((plan) => plan.task === y.id),
-        )
-        .map((y) => ({
-          ...target(y),
-          id: y.id,
-          duration: y.type ? data.p.durations?.[y.id] : y.duration,
-        }))
-        .filter((y) => y.date && y.date >= today && y.duration > 0);
-      const available = studyOptions(
-        data.p,
-        today,
-        now(),
-        { ...info, id: x.id, duration: n },
-        otherTasks,
-        day,
-      );
+      function calculate() {
+        const otherTasks = [...data.s.checks, ...data.p.tasks]
+          .filter(
+            (y) =>
+              y.id !== x.id &&
+              !y.done &&
+              !data.p.plans.some((plan) => plan.task === y.id),
+          )
+          .map((y) => ({
+            ...target(y),
+            id: y.id,
+            duration: y.type ? data.p.durations?.[y.id] : y.duration,
+          }))
+          .filter((y) => y.date && y.date >= today && y.duration > 0);
+        const available = studyOptions(
+          data.p,
+          iso(new Date()),
+          now(),
+          { ...info, id: x.id, duration: n },
+          otherTasks,
+          day,
+        );
+        return { available, otherTasks };
+      }
+      const { available, otherTasks } = calculate();
       if (!available.length) {
         error("none");
         return;
@@ -764,8 +768,19 @@ function study(x) {
           "</div>",
         async (v) => {
           const slot = available[v.slot];
-          if (!slot || (slot.date === today && minutes(slot.start) < now()))
-            return error("none");
+          const fresh = calculate().available.find(
+            (o) => o.date === slot?.date && o.start === slot.start,
+          );
+          if (
+            !fresh ||
+            fresh.left !== slot.left ||
+            JSON.stringify(fresh.blocked) !== JSON.stringify(slot.blocked)
+          ) {
+            study(x);
+            const input = dialog.querySelector('[name="duration"]');
+            if (input) input.value = String(n);
+            return error("recheck");
+          }
           day = slot.date;
           page = day === today ? "today" : "week";
           await privateEdit((p) => {

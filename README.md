@@ -8,6 +8,12 @@ A mobile planner for school life. Make time for two final exams on Wednesday whi
 
 ## Try the demo
 
+**All demo dates, assessments and student profiles are fictional.** The video shows a customized week from December 28, 2026 to January 3, 2027. The two finals on Wednesday, December 30 are examples. A new demo uses your device’s current week, so dates and available study windows will vary.
+
+В ролике показана вымышленная неделя с 28 декабря 2026 года по 3 января 2027 года. Две контрольные 30 декабря — пример. При первом запуске демо даты зависят от текущей недели на устройстве.
+
+To reproduce the warning, leave only Monday 17:30–18:00 and Tuesday 15:20–15:45 available before the Wednesday exams. Biology takes 20 minutes and Algebra takes 30. Choosing Tuesday for Biology leaves five minutes there and keeps Monday open for Algebra. The warning checks each other task separately. It does not guarantee that a whole set of tasks fits together.
+
 Choose **Try Demo → Week Ahead → Biology → Find study time**. Select a slot and tap **Add to plan**. Check how much free time remains, then plan for Algebra. The radar warns you if your choice would use another assignment’s last available study window.
 
 The demo uses fictional students and saves changes in your browser. Switch between English, Қазақша and Русский or choose a light or dark theme. The shared classroom uses Firebase Authentication and Firestore. Shared access was tested with local emulators. Production email delivery and permissions still need verification.

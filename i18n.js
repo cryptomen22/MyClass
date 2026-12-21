@@ -2,6 +2,8 @@ const table = `brand|My Class|Менің сыныбым|Мой класс
 hero|Your week,|Аптаң|Неделя
 focus|in focus.|көз алдыңда.|как на ладони.
 intro|See what’s next and make time to study around your plans.|Алдағы сабақтарды көріп, жоспарларыңа сай дайындыққа уақыт тап.|Смотри, что впереди, и находи время на подготовку между делами.
+fiction|Demo only. Dates, exams and student profiles are fictional.|Демо. Күндер, емтихандар мен оқушы профильдері ойдан шығарылған.|Демо. Даты, контрольные и профили учеников вымышлены.
+recheck|Availability changed. Search again to review the options.|Бос уақыт өзгерді. Қайта ізде.|Свободное время изменилось. Повтори поиск.
 badge|Demo|Демо|Демо
 demo|Try Demo|Демоны көру|Попробовать демо
 sample|Explore a sample class without an account|Тіркелмей үлгі сыныпты көр|Вымышленный класс без регистрации

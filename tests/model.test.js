@@ -107,3 +107,52 @@ test("demo changes by day, preserves personalized entries and plans during upgra
   validate(changed.s);
   assert.deepEqual(changed, upgradeDemo(structuredClone(changed)));
 });
+
+test("recompute after either booking order, cancellation and swapping windows", () => {
+  const p = { plans: [], routine: [] };
+  const tasks = [
+    { id: "bio", date: wed, time: "09:00", duration: 20 },
+    { id: "alg", date: wed, time: "10:00", duration: 30 },
+  ];
+  for (const a of [19, 20, 25, 29, 30, 49, 50])
+    for (const b of [19, 20, 25, 29, 30, 49, 50]) {
+      p.routine = [a, b].map((n, i) => ({
+        id: String(i),
+        date: i ? tue : mon,
+        start: "15:00",
+        end: "15:" + n,
+        blocks: [],
+      }));
+      for (const [task, other] of [tasks, [...tasks].reverse()]) {
+        const options = () => studyOptions(p, mon, 0, task, [other], mon);
+        const before = options();
+        const fits = () => slots(p, mon, 0, wed, other.time, other.duration);
+        const possible = fits().length > 0;
+        for (const choice of before) {
+          p.plans.push({ ...choice, task: task.id });
+          const after = fits();
+          assert.deepEqual(
+            choice.blocked,
+            possible && !after.length ? [other.id] : [],
+          );
+          const remaining = studyOptions(p, mon, 0, other, [], tue);
+          assert.deepEqual(
+            remaining.map((x) => x.start),
+            after.map((x) => x.start),
+          );
+          for (const next of remaining) {
+            p.plans.push({ ...next, task: other.id });
+            assert.equal(
+              [mon, tue]
+                .flatMap((d) => free(p, d))
+                .reduce((v, [x, y]) => v + y - x, 0),
+              a + b - 50,
+            );
+            p.plans.pop();
+          }
+          p.plans.pop();
+          assert.deepEqual(options(), before);
+        }
+      }
+    }
+});
